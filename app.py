@@ -93,7 +93,8 @@ if not st.session_state.search_results:
     st.markdown("---")
     st.markdown("### 💡 Example Searches")
     st.markdown("""
-    **By Brand:** WROGN · Levis · Roadster
+
+                    **By Brand:** WROGN · Levis · Roadster
 
     **By Price:** under 1500 · between 1000-2000
 

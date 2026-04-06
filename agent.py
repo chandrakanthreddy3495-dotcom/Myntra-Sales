@@ -5,8 +5,22 @@ from langgraph.graph import StateGraph, START, END
 from langchain_core.messages import HumanMessage, AIMessage, BaseMessage
 from typing import TypedDict
 from data_handler import DataHandler
-from key import openapi_key
 import json
+import re
+
+# Load API key from key.env
+def load_api_key():
+    try:
+        with open('key.env', 'r') as f:
+            content = f.read()
+            match = re.search(r'openapi_key\s*=\s*["\']([^"\']*)["\'']', content)
+            if match:
+                return match.group(1)
+    except Exception:
+        pass
+    return None
+
+openapi_key = load_api_key()
 
 # Initialize data handler
 data_handler = DataHandler("myntra_sales.csv")
