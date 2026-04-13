@@ -1,26 +1,52 @@
-from typing import Annotated, Any
+from typing import Annotated, Any, TypedDict
 from langchain_openai import ChatOpenAI
 from langchain.tools import tool
 from langgraph.graph import StateGraph, START, END
-from langchain_core.messages import HumanMessage, AIMessage, BaseMessage
-from typing import TypedDict
+from langchain_core.messages import HumanMessage, AIMessage, BaseMessage, ToolMessage
 from data_handler import DataHandler
+from config import LLM_MODEL, LLM_TEMPERATURE, MAX_ITERATIONS
+import os
 import json
 import re
 
-# Load API key from key.env
+# Load API key from environment or key files
 def load_api_key():
-    try:
-        with open('key.env', 'r') as f:
-            content = f.read()
-            match = re.search(r'openapi_key\s*=\s*["\']([^"\']*)["\'']', content)
+    env_key = os.getenv('OPENAI_API_KEY') or os.getenv('openapi_key')
+    if env_key:
+        return env_key.strip()
+
+    possible_paths = ['key.env', 'key.py']
+    patterns = [
+        r'openapi_key\s*=\s*["\']([^"\']+)["\']',
+        r'OPENAI_API_KEY\s*=\s*["\']([^"\']+)["\']',
+        r'openapi_key\s*=\s*([^\n\r]+)',
+        r'OPENAI_API_KEY\s*=\s*([^\n\r]+)',
+        r'(sk-[A-Za-z0-9_-]{20,})'
+    ]
+
+    for path in possible_paths:
+        try:
+            with open(path, 'r') as f:
+                content = f.read()
+        except FileNotFoundError:
+            continue
+        except Exception as e:
+            raise Exception(f"Error loading API key from {path}: {str(e)}")
+
+        for pattern in patterns:
+            match = re.search(pattern, content)
             if match:
-                return match.group(1)
-    except Exception:
-        pass
-    return None
+                key = match.group(1).strip().strip('"\'')
+                if key.startswith('sk-'):
+                    return key
+
+    raise FileNotFoundError(
+        "OpenAI API key not found. Please set OPENAI_API_KEY or add a valid key to key.env or key.py."
+    )
 
 openapi_key = load_api_key()
+if not openapi_key:
+    raise ValueError("OpenAI API key is required.")
 
 # Initialize data handler
 data_handler = DataHandler("myntra_sales.csv")
@@ -95,6 +121,7 @@ def search_by_discount(min_discount: float) -> str:
 def get_dataset_info() -> str:
     """
     Get information about the dataset structure and available brands.
+    Use this to understand what products and columns are available.
     """
     info = data_handler.get_columns_info()
     brands_str = ", ".join(info['brands'][:20])
@@ -108,8 +135,8 @@ Available Brands: {brands_str}"""
 
 # Create agent
 llm = ChatOpenAI(
-    model="gpt-3.5-turbo",
-    temperature=0,
+    model=LLM_MODEL,
+    temperature=LLM_TEMPERATURE,
     api_key=openapi_key
 )
 

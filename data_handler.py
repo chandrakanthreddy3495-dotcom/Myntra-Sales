@@ -6,8 +6,13 @@ class DataHandler:
     """Handle myntra sales data and provide search functionality"""
     
     def __init__(self, csv_path: str):
-        self.df = pd.read_csv(csv_path)
-        self.columns = self.df.columns.tolist()
+        try:
+            self.df = pd.read_csv(csv_path)
+            self.columns = self.df.columns.tolist()
+        except FileNotFoundError:
+            raise FileNotFoundError(f"CSV file not found: {csv_path}")
+        except Exception as e:
+            raise Exception(f"Error loading CSV file {csv_path}: {str(e)}")
     
     def exact_search(self, query: str, search_field: str = None) -> pd.DataFrame:
         """
@@ -95,7 +100,7 @@ class DataHandler:
                 return self.df[self.df[column] <= value].head(10)
             elif operator == '==':
                 return self.df[self.df[column] == value].head(10)
-        except:
+        except (ValueError, TypeError, KeyError):
             return pd.DataFrame()
     
     def get_records_by_brand(self, brand: str) -> pd.DataFrame:
