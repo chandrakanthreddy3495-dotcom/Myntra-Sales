@@ -42,7 +42,7 @@ with st.sidebar:
                 st.rerun()
             st.caption(f"⏰ {chat['timestamp']}")
     else:
-        st.info("No searches yet. Start searching!")
+        st.info("No searches yet. Start searching !")
 
 # MAIN SEARCH AREA - Always visible
 st.markdown("### 🔍 Search Our Product Database")
